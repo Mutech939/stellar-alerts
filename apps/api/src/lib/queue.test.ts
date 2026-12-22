@@ -1,17 +1,63 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { Job } from 'bullmq';
 
-const { MockQueueAdd, MockQueueEventsOn, MockWorker } = vi.hoisted(() => ({
+vi.hoisted(() => {
+  process.env.TELEGRAM_BOT_TOKEN ||= 'test-telegram-bot-token';
+});
+
+const { MockQueueAdd, MockQueueGetFailed, MockQueueGetJobs, MockQueueEventsOn, MockWorker } = vi.hoisted(() => ({
   MockQueueAdd: vi.fn().mockResolvedValue(true),
+  MockQueueGetFailed: vi.fn().mockResolvedValue([]),
+  MockQueueGetJobs: vi.fn().mockResolvedValue([]),
   MockQueueEventsOn: vi.fn(),
   MockWorker: vi.fn(function() {}),
 }));
+
+const mockRedisStore = new Map<string, string>();
+
+vi.mock('ioredis', () => {
+  const RedisMock = vi.fn().mockImplementation(() => ({
+    set: vi.fn(async (key: string, value: string, ...rest: any[]) => {
+      const hasNx = rest.some((arg) => typeof arg === 'string' && arg.toUpperCase() === 'NX');
+      if (hasNx && mockRedisStore.has(key)) {
+        return null;
+      }
+      mockRedisStore.set(key, value);
+      return 'OK';
+    }),
+    get: vi.fn(async (key: string) => mockRedisStore.get(key) ?? null),
+    eval: vi.fn(async (_script: string, _numkeys: number, key: string, value: string) => {
+      if (mockRedisStore.get(key) === value) {
+        mockRedisStore.delete(key);
+        return 1;
+      }
+      return 0;
+    }),
+    on: vi.fn(),
+  }));
+  return { default: RedisMock };
+});
+
+vi.mock('./redis', async () => {
+  const { default: Redis } = await import('ioredis');
+  return {
+    redis: new Redis(),
+    registerRedisCleanupTask: vi.fn(),
+    isRedisDegraded: vi.fn(() => false),
+    fallbackMemoryCache: {
+      get: vi.fn(() => null),
+      set: vi.fn(),
+      del: vi.fn(() => 0),
+      exists: vi.fn(() => false),
+    },
+  };
+});
 
 // We mock bullmq before importing queue
 vi.mock('bullmq', () => {
   return {
     Queue: vi.fn(function() {
-      return { add: MockQueueAdd };
+      return { add: MockQueueAdd, getFailed: MockQueueGetFailed, getJobs: MockQueueGetJobs };
     }),
     QueueEvents: vi.fn(function() {
       return { on: MockQueueEventsOn };
@@ -32,6 +78,24 @@ vi.mock('./prisma', () => {
       payment: {
         findUnique: vi.fn(),
       },
+      whatsAppDeliveryLog: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({}),
+      },
+      notificationDeliveryAttempt: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(0),
+        create: vi.fn().mockResolvedValue({ id: 'attempt-1' }),
+        update: vi.fn().mockResolvedValue({}),
+      },
+      deadLetter: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'dl-1' }),
+      },
+      deliveryLog: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: vi.fn().mockResolvedValue(null),
+      },
     },
   };
 });
@@ -42,9 +106,32 @@ vi.mock('../utils/discord', () => {
   };
 });
 
+const { MockWhatsAppInvalidNumberError } = vi.hoisted(() => ({
+  MockWhatsAppInvalidNumberError: class WhatsAppInvalidNumberError extends Error {
+    constructor(number: string) {
+      super(`"${number}" is not a valid E.164 WhatsApp number`);
+      this.name = 'WhatsAppInvalidNumberError';
+    }
+  },
+}));
+
+vi.mock('../utils/whatsapp', () => {
+  return {
+    dispatchWhatsAppAlert: vi.fn().mockResolvedValue({ success: true, messageSid: 'SM123', status: 'queued', attempts: 1 }),
+    WhatsAppInvalidNumberError: MockWhatsAppInvalidNumberError,
+  };
+});
+
+vi.mock('../utils/slack', () => {
+  return {
+    dispatchSlackAlert: vi.fn().mockResolvedValue(true),
+    isValidSlackWebhookUrl: (url: string) => url.startsWith('https://hooks.slack.com/'),
+  };
+});
+
 vi.mock('../utils/webhook-signer', () => {
   return {
-    generateWebhookSignature: vi.fn().mockReturnValue({ headerValue: 'test', nonce: 'test' }),
+    signWebhookPayload: vi.fn().mockResolvedValue({ headerValue: 'test', nonce: 'test' }),
   };
 });
 
@@ -60,27 +147,44 @@ vi.mock('resend', () => {
   };
 });
 
-import { alertQueue, dlqQueue, paymentAlertWorkerProcessor, failedJobHandler } from './queue';
+import { alertQueue, alertJobId, dlqQueue, paymentAlertWorkerProcessor, failedJobHandler, createRedisConnectionConfig, purgeDlqJobs, retryDlqJobs } from './queue';
 import { prisma } from './prisma';
+import { dispatchWhatsAppAlert } from '../utils/whatsapp';
+import { dispatchDiscordAlert } from '../utils/discord';
+import { dispatchSlackAlert } from '../utils/slack';
+import { emailService } from '../services/email.service';
 
 describe('Queue DLQ routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRedisStore.clear();
   });
 
-  it('routes to DLQ when job fails after max attempts', async () => {
+  it('routes to DLQ queue and persists to DeadLetter table when job fails after 5 attempts (#539)', async () => {
     (Job.fromId as any).mockResolvedValue({
       attemptsMade: 5,
       opts: { attempts: 5 },
-      data: { txHash: 'test-tx' },
+      data: { txHash: 'test-tx', paymentId: 'pay-123' },
     });
 
     await failedJobHandler({ jobId: '123', failedReason: 'Test error' });
 
     expect(MockQueueAdd).toHaveBeenCalledWith(
       'dispatch-alert-failed',
-      { txHash: 'test-tx' },
+      { txHash: 'test-tx', paymentId: 'pay-123' },
       { jobId: 'dlq-123' }
+    );
+    expect(prisma.deadLetter.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          channel: 'queue',
+          jobId: '123',
+          attemptsMade: 5,
+          maxAttempts: 5,
+          failureReason: 'max_attempts_exceeded',
+          status: 'pending',
+        }),
+      })
     );
   });
   
@@ -94,12 +198,112 @@ describe('Queue DLQ routing', () => {
     await failedJobHandler({ jobId: '124', failedReason: 'Test error' });
 
     expect(MockQueueAdd).not.toHaveBeenCalled();
+    expect(prisma.deadLetter.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('DLQ administrative helpers (#888)', () => {
+  it('retries a selected failed job and removes its DLQ copy', async () => {
+    const retry = vi.fn().mockResolvedValue(undefined);
+    const removeDlqCopy = vi.fn().mockResolvedValue(undefined);
+    (Job.fromId as any).mockImplementation(async (queue: any, id: string) => {
+      if (queue === alertQueue && id === 'job-1') return { id, retry };
+      if (queue === dlqQueue && id === 'dlq-job-1') {
+        return { id, data: { txHash: 'selected-tx' }, remove: removeDlqCopy };
+      }
+      return null;
+    });
+
+    const result = await retryDlqJobs({ ids: ['job-1'] });
+
+    expect(retry).toHaveBeenCalledOnce();
+    expect(removeDlqCopy).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ retriedCount: 1, failedCount: 0, retriedIds: ['job-1'] });
+  });
+
+  it('bulk retries failed jobs and waiting DLQ copies with payload preserved', async () => {
+    const retry = vi.fn().mockResolvedValue(undefined);
+    const dlqPayload = { txHash: 'dlq-tx', paymentId: 'pay-dlq' };
+    const removeDlqJob = vi.fn().mockResolvedValue(undefined);
+    MockQueueGetFailed.mockResolvedValue([{ id: 'job-2', retry }]);
+    MockQueueGetJobs.mockResolvedValue([{ id: 'dlq-job-3', data: dlqPayload, remove: removeDlqJob }]);
+
+    const result = await retryDlqJobs({ limit: 10 });
+
+    expect(retry).toHaveBeenCalledOnce();
+    expect(MockQueueAdd).toHaveBeenCalledWith(
+      'dispatch-alert',
+      dlqPayload,
+      expect.objectContaining({ jobId: expect.stringContaining('retry-dlq-job-3-') }),
+    );
+    expect(removeDlqJob).toHaveBeenCalledOnce();
+    expect(result.retriedCount).toBe(2);
+  });
+
+  it('purges only jobs inside the requested date range', async () => {
+    const oldTimestamp = Date.now() - 48 * 60 * 60 * 1000;
+    const recentTimestamp = Date.now();
+    const removeOld = vi.fn().mockResolvedValue(undefined);
+    const removeRecent = vi.fn().mockResolvedValue(undefined);
+    const removeDlqOld = vi.fn().mockResolvedValue(undefined);
+    MockQueueGetFailed.mockResolvedValue([
+      { id: 'old-job', timestamp: oldTimestamp, remove: removeOld },
+      { id: 'recent-job', timestamp: recentTimestamp, remove: removeRecent },
+    ]);
+    MockQueueGetJobs.mockResolvedValue([
+      { id: 'dlq-old-job', timestamp: oldTimestamp, remove: removeDlqOld },
+    ]);
+
+    const result = await purgeDlqJobs({ olderThanDays: 1 });
+
+    expect(removeOld).toHaveBeenCalledOnce();
+    expect(removeDlqOld).toHaveBeenCalledOnce();
+    expect(removeRecent).not.toHaveBeenCalled();
+    expect(result).toEqual({ success: true, purgedCount: 2 });
+  });
+
+  it('requires a date range for purge', async () => {
+    await expect(purgeDlqJobs()).rejects.toThrow('Must specify a date range for DLQ purge');
+  });
+});
+
+describe('Redis Sentinel Connection Configuration', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it('builds standard Redis connection when REDIS_SENTINELS is not set', () => {
+    delete process.env.REDIS_SENTINELS;
+    const config = createRedisConnectionConfig();
+
+    expect(config).toHaveProperty('host');
+    expect(config).toHaveProperty('port');
+    expect(config.maxRetriesPerRequest).toBeNull();
+  });
+
+  it('builds Sentinel connection options when REDIS_SENTINELS is set', () => {
+    process.env.REDIS_SENTINELS = 'sentinel1:26379,sentinel2:26379,sentinel3:26379';
+    process.env.REDIS_SENTINEL_MASTER_NAME = 'test-master';
+
+    const config = createRedisConnectionConfig() as any;
+
+    expect(config.sentinels).toHaveLength(3);
+    expect(config.sentinels[0]).toEqual({ host: 'sentinel1', port: 26379 });
+    expect(config.name).toBe('test-master');
+    expect(config.role).toBe('master');
+    expect(config.maxRetriesPerRequest).toBeNull();
+    expect(typeof config.reconnectOnError).toBe('function');
+    expect(config.reconnectOnError(new Error('READONLY You can\'t write against a read only replica.'))).toBe(true);
+    expect(config.reconnectOnError(new Error('Some other error'))).toBe(false);
   });
 });
 
 describe('Telegram Dispatcher Worker', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRedisStore.clear();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
   });
 
@@ -163,5 +367,411 @@ describe('Telegram Dispatcher Worker', () => {
     });
 
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('WhatsApp Dispatcher Worker', () => {
+  const originalEnv = process.env;
+  const jobData = {
+    paymentId: 'pay-wa-1',
+    amount: '10',
+    asset: 'XLM',
+    fromAddress: 'GABC...',
+    txHash: 'hash-wa-1',
+    walletId: 'wallet-wa-1',
+    receivedAt: new Date().toISOString(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env = {
+      ...originalEnv,
+      TWILIO_ACCOUNT_SID: 'AC_test',
+      TWILIO_AUTH_TOKEN: 'test_token',
+      TWILIO_WHATSAPP_FROM: '+14155238886',
+    };
+    (prisma.whatsAppDeliveryLog.findFirst as any).mockResolvedValue(null);
+    (dispatchWhatsAppAlert as any).mockResolvedValue({
+      success: true,
+      messageSid: 'SM123',
+      status: 'queued',
+      attempts: 1,
+    });
+  });
+
+  it('dispatches and logs a successful WhatsApp alert when opted in and Twilio is configured', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: jobData.paymentId,
+      wallet: {
+        user: {
+          notifyPrefs: { whatsappEnabled: true, whatsappNumber: '+14155551234' },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({ data: jobData });
+
+    expect(dispatchWhatsAppAlert).toHaveBeenCalledWith(
+      '+14155551234',
+      jobData,
+      { accountSid: 'AC_test', authToken: 'test_token', fromNumber: '+14155238886' },
+    );
+    expect(prisma.whatsAppDeliveryLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        paymentId: jobData.paymentId,
+        toNumber: '+14155551234',
+        success: true,
+        messageSid: 'SM123',
+      }),
+    });
+  });
+
+  it('does not dispatch when whatsappEnabled is false', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: jobData.paymentId,
+      wallet: {
+        user: {
+          notifyPrefs: { whatsappEnabled: false, whatsappNumber: '+14155551234' },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({ data: jobData });
+
+    expect(dispatchWhatsAppAlert).not.toHaveBeenCalled();
+  });
+
+  it('does not dispatch when Twilio credentials are not configured', async () => {
+    delete process.env.TWILIO_ACCOUNT_SID;
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: jobData.paymentId,
+      wallet: {
+        user: {
+          notifyPrefs: { whatsappEnabled: true, whatsappNumber: '+14155551234' },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({ data: jobData });
+
+    expect(dispatchWhatsAppAlert).not.toHaveBeenCalled();
+  });
+
+  it('skips dispatch for a duplicate job once a successful delivery is already logged', async () => {
+    (prisma.whatsAppDeliveryLog.findFirst as any).mockResolvedValue({ id: 'log-1', success: true });
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: jobData.paymentId,
+      wallet: {
+        user: {
+          notifyPrefs: { whatsappEnabled: true, whatsappNumber: '+14155551234' },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({ data: jobData });
+
+    expect(dispatchWhatsAppAlert).not.toHaveBeenCalled();
+    expect(prisma.whatsAppDeliveryLog.create).not.toHaveBeenCalled();
+  });
+
+  it('logs an invalid-number failure without throwing when the stored number is malformed', async () => {
+    const { WhatsAppInvalidNumberError } = await import('../utils/whatsapp');
+    (dispatchWhatsAppAlert as any).mockRejectedValue(new WhatsAppInvalidNumberError('not-a-number'));
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: jobData.paymentId,
+      wallet: {
+        user: {
+          notifyPrefs: { whatsappEnabled: true, whatsappNumber: 'not-a-number' },
+        },
+      },
+    });
+
+    await expect(paymentAlertWorkerProcessor({ data: jobData })).resolves.not.toThrow();
+
+    expect(prisma.whatsAppDeliveryLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ success: false, attempts: 0 }),
+    });
+  });
+});
+
+describe('Discord Dispatcher Worker', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    (prisma.deliveryLog.findUnique as any).mockResolvedValue(null);
+  });
+
+  it('dispatches Discord alert when enabled with a webhook URL configured', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-200',
+      wallet: {
+        user: {
+          notifyPrefs: {
+            discordEnabled: true,
+            discordWebhookUrl: 'https://discord.com/api/webhooks/123/abc',
+          },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({
+      data: {
+        paymentId: 'pay-200',
+        amount: '10',
+        asset: 'XLM',
+        fromAddress: 'GABC...',
+        txHash: 'hash-200',
+        walletId: 'wallet-200',
+        receivedAt: new Date().toISOString(),
+      },
+    });
+
+    expect(dispatchDiscordAlert).toHaveBeenCalledWith(
+      'https://discord.com/api/webhooks/123/abc',
+      expect.objectContaining({ paymentId: 'pay-200' })
+    );
+    expect(prisma.deliveryLog.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { paymentId_channel: { paymentId: 'pay-200', channel: 'discord' } },
+      })
+    );
+  });
+
+  it('does not dispatch Discord alert when disabled', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-201',
+      wallet: {
+        user: {
+          notifyPrefs: {
+            discordEnabled: false,
+            discordWebhookUrl: 'https://discord.com/api/webhooks/123/abc',
+          },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({
+      data: {
+        paymentId: 'pay-201',
+        amount: '10',
+        asset: 'XLM',
+        fromAddress: 'GABC...',
+        txHash: 'hash-201',
+        walletId: 'wallet-201',
+        receivedAt: new Date().toISOString(),
+      },
+    });
+
+    expect(dispatchDiscordAlert).not.toHaveBeenCalled();
+  });
+
+  it('skips re-dispatching Discord when a delivery is already logged as sent', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-202',
+      wallet: {
+        user: {
+          notifyPrefs: {
+            discordEnabled: true,
+            discordWebhookUrl: 'https://discord.com/api/webhooks/123/abc',
+          },
+        },
+      },
+    });
+    (prisma.deliveryLog.findUnique as any).mockResolvedValue({ status: 'sent' });
+
+    await paymentAlertWorkerProcessor({
+      data: {
+        paymentId: 'pay-202',
+        amount: '10',
+        asset: 'XLM',
+        fromAddress: 'GABC...',
+        txHash: 'hash-202',
+        walletId: 'wallet-202',
+        receivedAt: new Date().toISOString(),
+      },
+    });
+
+    expect(dispatchDiscordAlert).not.toHaveBeenCalled();
+  });
+});
+
+describe('Slack Dispatcher Worker', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    (prisma.deliveryLog.findUnique as any).mockResolvedValue(null);
+  });
+
+  it('dispatches Slack alert when enabled with a valid webhook URL configured', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-300',
+      wallet: {
+        user: {
+          notifyPrefs: {
+            slackEnabled: true,
+            slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/xyz',
+          },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({
+      data: {
+        paymentId: 'pay-300',
+        amount: '10',
+        asset: 'XLM',
+        fromAddress: 'GABC...',
+        txHash: 'hash-300',
+        walletId: 'wallet-300',
+        receivedAt: new Date().toISOString(),
+      },
+    });
+
+    expect(dispatchSlackAlert).toHaveBeenCalledWith(
+      'https://hooks.slack.com/services/T00/B00/xyz',
+      expect.objectContaining({ paymentId: 'pay-300' })
+    );
+  });
+
+  it('does not dispatch Slack alert when disabled', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-301',
+      wallet: {
+        user: {
+          notifyPrefs: {
+            slackEnabled: false,
+            slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/xyz',
+          },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({
+      data: {
+        paymentId: 'pay-301',
+        amount: '10',
+        asset: 'XLM',
+        fromAddress: 'GABC...',
+        txHash: 'hash-301',
+        walletId: 'wallet-301',
+        receivedAt: new Date().toISOString(),
+      },
+    });
+
+    expect(dispatchSlackAlert).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid (non-Slack) webhook URL without dispatching', async () => {
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-302',
+      wallet: {
+        user: {
+          notifyPrefs: {
+            slackEnabled: true,
+            slackWebhookUrl: 'https://evil.example.com/not-slack',
+          },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({
+      data: {
+        paymentId: 'pay-302',
+        amount: '10',
+        asset: 'XLM',
+        fromAddress: 'GABC...',
+        txHash: 'hash-302',
+        walletId: 'wallet-302',
+        receivedAt: new Date().toISOString(),
+      },
+    });
+
+    expect(dispatchSlackAlert).not.toHaveBeenCalled();
+  });
+});
+
+describe('Email Dispatcher Worker via Resend (#535)', () => {
+  const emailJobData = {
+    paymentId: 'pay-email-1',
+    amount: '50',
+    asset: 'USDC',
+    fromAddress: 'GUSER123',
+    txHash: 'hash-email-1',
+    walletId: 'wallet-email-1',
+    receivedAt: new Date().toISOString(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('dispatches HTML payment receipt email via Resend when user has email configured', async () => {
+    const sendPaymentReceiptSpy = vi.spyOn(emailService, 'sendPaymentReceipt').mockResolvedValue({ id: 'resend-msg-1' });
+
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-email-1',
+      wallet: {
+        user: {
+          id: 'user-email-1',
+          email: 'recipient@example.com',
+          notifyPrefs: { emailEnabled: true },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({ data: emailJobData });
+
+    expect(sendPaymentReceiptSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientEmail: 'recipient@example.com',
+        emailEnabled: true,
+      }),
+      expect.objectContaining({
+        paymentId: 'pay-email-1',
+        txHash: 'hash-email-1',
+        amount: '50',
+        asset: 'USDC',
+        fromAddress: 'GUSER123',
+      })
+    );
+  });
+
+  it('skips email dispatch when emailEnabled is false', async () => {
+    const sendPaymentReceiptSpy = vi.spyOn(emailService, 'sendPaymentReceipt').mockResolvedValue({ skipped: true });
+
+    (prisma.payment.findUnique as any).mockResolvedValue({
+      id: 'pay-email-1',
+      wallet: {
+        user: {
+          id: 'user-email-1',
+          email: 'recipient@example.com',
+          notifyPrefs: { emailEnabled: false },
+        },
+      },
+    });
+
+    await paymentAlertWorkerProcessor({ data: emailJobData });
+
+    expect(sendPaymentReceiptSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientEmail: 'recipient@example.com',
+        emailEnabled: false,
+      }),
+      expect.any(Object)
+    );
+  });
+});
+
+describe('alertJobId (#1159)', () => {
+  it('keeps the historical payment-<txHash> id for ordinary payment alerts', () => {
+    expect(alertJobId({ txHash: 'abc', walletId: 'w1' })).toBe('payment-abc');
+  });
+
+  it('gives typed alerts their own id so BullMQ does not drop them as duplicates', () => {
+    const id = alertJobId({ txHash: 'abc', walletId: 'w1', alertType: 'THREAT_INTEL_MATCH' });
+    expect(id).toBe('threat_intel_match-w1-abc');
+    expect(id).not.toBe(alertJobId({ txHash: 'abc', walletId: 'w1' }));
+    expect(alertJobId({ txHash: 'abc', walletId: 'w2', alertType: 'THREAT_INTEL_MATCH' })).not.toBe(id);
+    expect(id).not.toContain(':');
   });
 });

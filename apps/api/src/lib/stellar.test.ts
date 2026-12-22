@@ -14,7 +14,8 @@ function mockPaymentsChain(records: unknown[] = []) {
     call: vi.fn().mockResolvedValue({ records }),
   };
   const spy = vi.spyOn(stellar.server, 'payments').mockReturnValue(chain as any);
-  return { chain, spy };
+  const multiSpy = vi.spyOn(stellar.multiNode.servers[0], 'payments').mockReturnValue(chain as any);
+  return { chain, spy, multiSpy };
 }
 
 describe('stellar.getRecentPayments / getPaymentsSince (StrKey guard)', () => {
@@ -53,7 +54,17 @@ describe('stellar.getRecentPayments / getPaymentsSince (StrKey guard)', () => {
   });
 
   it('getRecentPayments queries Horizon for a valid public key', async () => {
-    const record = { id: '1', paging_token: '1' };
+    const record = {
+      id: '1',
+      paging_token: '1',
+      type: 'payment',
+      created_at: '2026-10-05T00:00:00Z',
+      transaction_hash: 'tx-1',
+      amount: '10',
+      asset_type: 'native',
+      from: validPublicKey,
+      to: validPublicKey,
+    };
     const { chain, spy } = mockPaymentsChain([record]);
 
     const result = await stellar.getRecentPayments(validPublicKey, 5);
@@ -76,15 +87,227 @@ describe('stellar.getRecentPayments / getPaymentsSince (StrKey guard)', () => {
   });
 
   it('getPaymentsSince queries Horizon for a valid public key', async () => {
-    const record = { id: '2', paging_token: '2' };
-    const { chain, spy } = mockPaymentsChain([record]);
+    const record = {
+      id: '2',
+      paging_token: '2',
+      type: 'payment',
+      created_at: '2026-10-05T00:00:00Z',
+      transaction_hash: 'tx-2',
+      amount: '10',
+      asset_type: 'native',
+      from: validPublicKey,
+      to: validPublicKey,
+    };
+    const { chain, spy, multiSpy } = mockPaymentsChain([record]);
 
     const result = await stellar.getPaymentsSince(validPublicKey, '100', 50);
 
-    expect(spy).toHaveBeenCalled();
+    expect(multiSpy).toHaveBeenCalled();
     expect(chain.forAccount).toHaveBeenCalledWith(validPublicKey);
     expect(chain.cursor).toHaveBeenCalledWith('100');
     expect(result).toEqual([record]);
+  });
+});
+
+describe('MultiNodeHorizonClient failover & deduplication', () => {
+  const validPublicKey = StellarSdk.Keypair.random().publicKey();
+
+  it('fails over to secondary node if primary node fails', async () => {
+    const { MultiNodeHorizonClient } = await import('./stellar');
+    const client = new MultiNodeHorizonClient(['https://node1.example.com', 'https://node2.example.com']);
+
+    vi.spyOn(client.servers[0], 'payments').mockImplementation(() => {
+      throw new Error('Primary node network timeout');
+    });
+
+    const record = {
+      id: 'multi-1',
+      paging_token: '100',
+      type: 'payment',
+      created_at: '2026-10-05T00:00:00Z',
+      transaction_hash: 'tx-multi-1',
+      amount: '10',
+      asset_type: 'native',
+      from: validPublicKey,
+      to: validPublicKey,
+    };
+    const chain2 = {
+      forAccount: vi.fn().mockReturnThis(),
+      cursor: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      call: vi.fn().mockResolvedValue({ records: [record] }),
+    };
+    vi.spyOn(client.servers[1], 'payments').mockReturnValue(chain2 as any);
+
+    const records = await client.getPaymentsSince(validPublicKey, '0', 50);
+    expect(records).toEqual([record]);
+  });
+
+  it('deduplicates incoming records across concurrent multi-node SSE streams', async () => {
+    const { MultiNodeHorizonClient } = await import('./stellar');
+    const client = new MultiNodeHorizonClient(['https://node1.example.com', 'https://node2.example.com']);
+
+    let streamHandler1: any;
+    let streamHandler2: any;
+
+    vi.spyOn(client.servers[0], 'payments').mockReturnValue({
+      forAccount: () => ({
+        cursor: () => ({
+          stream: ({ onmessage }: any) => {
+            streamHandler1 = onmessage;
+            return () => {};
+          },
+        }),
+      }),
+    } as any);
+
+    vi.spyOn(client.servers[1], 'payments').mockReturnValue({
+      forAccount: () => ({
+        cursor: () => ({
+          stream: ({ onmessage }: any) => {
+            streamHandler2 = onmessage;
+            return () => {};
+          },
+        }),
+      }),
+    } as any);
+
+    const received: any[] = [];
+    client.streamPaymentsMultiNode(
+      validPublicKey,
+      '0',
+      (record) => {
+        received.push(record);
+      }
+    );
+
+    const record = {
+      id: 'dup-1',
+      paging_token: '12345',
+      type: 'payment',
+      created_at: '2026-10-05T00:00:00Z',
+      transaction_hash: 'tx-dup-1',
+      amount: '1',
+      asset_type: 'native',
+      from: validPublicKey,
+      to: validPublicKey,
+    };
+    await streamHandler1(record);
+    await streamHandler2(record);
+
+    expect(received.length).toBe(1);
+    expect(received[0].id).toBe('dup-1');
+  });
+
+  it('falls back to one responsive node when a majority is unavailable', async () => {
+    const { MultiNodeHorizonClient } = await import('./stellar');
+    const client = new MultiNodeHorizonClient(['https://node1.example.com', 'https://node2.example.com']);
+
+    let streamHandler: any;
+    vi.spyOn(client.servers[0], 'payments').mockReturnValue({
+      forAccount: () => ({
+        cursor: () => ({
+          stream: ({ onmessage }: any) => {
+            streamHandler = onmessage;
+            return () => {};
+          },
+        }),
+      }),
+    } as any);
+    vi.spyOn(client.servers[1], 'payments').mockReturnValue({
+      forAccount: () => ({
+        cursor: () => ({
+          stream: () => () => {},
+        }),
+      }),
+    } as any);
+
+    const received: any[] = [];
+    vi.useFakeTimers();
+    const close = client.streamPaymentsMultiNode(validPublicKey, '0', (record) => {
+      received.push(record);
+    });
+    const record = {
+      id: 'single-node',
+      paging_token: '12346',
+      type: 'payment',
+      created_at: '2026-10-05T00:00:00Z',
+      transaction_hash: 'tx-single-node',
+      amount: '1',
+      asset_type: 'native',
+      from: validPublicKey,
+      to: validPublicKey,
+    };
+
+    try {
+      await streamHandler(record);
+      expect(received).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(received).toEqual([record]);
+    } finally {
+      close();
+      vi.useRealTimers();
+    }
+  });
+
+  it('getPaymentsSinceResult reports allNodesFailed when every failover node errors (provider outage)', async () => {
+    const { MultiNodeHorizonClient } = await import('./stellar');
+    const client = new MultiNodeHorizonClient(['https://node1.example.com', 'https://node2.example.com']);
+
+    vi.spyOn(client.servers[0], 'payments').mockImplementation(() => {
+      throw new Error('Primary node network timeout');
+    });
+    vi.spyOn(client.servers[1], 'payments').mockImplementation(() => {
+      throw new Error('Secondary node network timeout');
+    });
+
+    const result = await client.getPaymentsSinceResult(validPublicKey, '0', 50);
+
+    expect(result).toEqual({ records: [], allNodesFailed: true, lastError: 'Secondary node network timeout' });
+  });
+
+  it('getPaymentsSinceResult reports allNodesFailed: false once any node succeeds', async () => {
+    const { MultiNodeHorizonClient } = await import('./stellar');
+    const client = new MultiNodeHorizonClient(['https://node1.example.com', 'https://node2.example.com']);
+
+    vi.spyOn(client.servers[0], 'payments').mockImplementation(() => {
+      throw new Error('Primary node network timeout');
+    });
+    const record = {
+      id: 'multi-2',
+      paging_token: '200',
+      type: 'payment',
+      created_at: '2026-10-05T00:00:00Z',
+      transaction_hash: 'tx-multi-2',
+      amount: '10',
+      asset_type: 'native',
+      from: validPublicKey,
+      to: validPublicKey,
+    };
+    vi.spyOn(client.servers[1], 'payments').mockReturnValue({
+      forAccount: vi.fn().mockReturnThis(),
+      cursor: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      call: vi.fn().mockResolvedValue({ records: [record] }),
+    } as any);
+
+    const result = await client.getPaymentsSinceResult(validPublicKey, '0', 50);
+
+    expect(result).toEqual({ records: [record], allNodesFailed: false, lastError: null });
+  });
+
+  it('getPaymentsSinceResult never touches Horizon for a checksum-invalid public key', async () => {
+    const { MultiNodeHorizonClient } = await import('./stellar');
+    const client = new MultiNodeHorizonClient(['https://node1.example.com']);
+    const spy = vi.spyOn(client.servers[0], 'payments');
+
+    const result = await client.getPaymentsSinceResult('not-a-stellar-key', '0', 50);
+
+    expect(result).toEqual({ records: [], allNodesFailed: false, lastError: null });
+    expect(spy).not.toHaveBeenCalled();
   });
 });
 

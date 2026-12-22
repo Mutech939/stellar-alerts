@@ -45,6 +45,16 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model WebAuthnCredential
+ * 
+ */
+export type WebAuthnCredential = Prisma.WebAuthnCredentialModel
+/**
+ * Model ApiKey
+ * 
+ */
+export type ApiKey = Prisma.ApiKeyModel
+/**
  * Model Wallet
  * 
  */
@@ -60,10 +70,65 @@ export type IngestionCursor = Prisma.IngestionCursorModel
  */
 export type Payment = Prisma.PaymentModel
 /**
+ * Model PaymentArchive
+ * 
+ */
+export type PaymentArchive = Prisma.PaymentArchiveModel
+/**
+ * Model ArchiveManifest
+ * 
+ */
+export type ArchiveManifest = Prisma.ArchiveManifestModel
+/**
+ * Model ArchiveCursor
+ * 
+ */
+export type ArchiveCursor = Prisma.ArchiveCursorModel
+/**
+ * Model OutboxEvent
+ * 
+ */
+export type OutboxEvent = Prisma.OutboxEventModel
+/**
  * Model NotificationPreference
  * 
  */
 export type NotificationPreference = Prisma.NotificationPreferenceModel
+/**
+ * Model DeliveryLog
+ * 
+ */
+export type DeliveryLog = Prisma.DeliveryLogModel
+/**
+ * Model PaymentChecksum
+ * 
+ */
+export type PaymentChecksum = Prisma.PaymentChecksumModel
+/**
+ * Model DailyChecksumRoot
+ * 
+ */
+export type DailyChecksumRoot = Prisma.DailyChecksumRootModel
+/**
+ * Model AlertRule
+ * 
+ */
+export type AlertRule = Prisma.AlertRuleModel
+/**
+ * Model AlertRuleDispatchLog
+ * 
+ */
+export type AlertRuleDispatchLog = Prisma.AlertRuleDispatchLogModel
+/**
+ * Model TelegramSyncCode
+ * 
+ */
+export type TelegramSyncCode = Prisma.TelegramSyncCodeModel
+/**
+ * Model WhatsAppDeliveryLog
+ * 
+ */
+export type WhatsAppDeliveryLog = Prisma.WhatsAppDeliveryLogModel
 /**
  * Model Webhook
  * 
@@ -80,15 +145,40 @@ export type WebhookLog = Prisma.WebhookLogModel
  */
 export type WebhookCircuitBreaker = Prisma.WebhookCircuitBreakerModel
 /**
+ * Model ExportJob
+ * 
+ */
+export type ExportJob = Prisma.ExportJobModel
+/**
+ * Model TransactionSimulation
+ * 
+ */
+export type TransactionSimulation = Prisma.TransactionSimulationModel
+/**
  * Model SorobanEventSnapshot
  * 
  */
 export type SorobanEventSnapshot = Prisma.SorobanEventSnapshotModel
 /**
+ * Model SorobanStateAudit
+ * 
+ */
+export type SorobanStateAudit = Prisma.SorobanStateAuditModel
+/**
  * Model SorobanContractSubscription
  * 
  */
 export type SorobanContractSubscription = Prisma.SorobanContractSubscriptionModel
+/**
+ * Model SacTokenMintBurnEvent
+ * 
+ */
+export type SacTokenMintBurnEvent = Prisma.SacTokenMintBurnEventModel
+/**
+ * Model SacTokenSupply
+ * 
+ */
+export type SacTokenSupply = Prisma.SacTokenSupplyModel
 /**
  * Model MultisigTreasury
  * 
@@ -110,12 +200,147 @@ export type PendingMultisigTransaction = Prisma.PendingMultisigTransactionModel
  */
 export type AnchorTransactionWatch = Prisma.AnchorTransactionWatchModel
 /**
+ * Model AnchorTransactionEvent
+ * 
+ */
+export type AnchorTransactionEvent = Prisma.AnchorTransactionEventModel
+/**
  * Model DexSwapWatch
  * 
  */
 export type DexSwapWatch = Prisma.DexSwapWatchModel
 /**
+ * Model SorobanTopicIndex
+ * 
+ */
+export type SorobanTopicIndex = Prisma.SorobanTopicIndexModel
+/**
+ * Model SorobanTopicIndexCursor
+ * 
+ */
+export type SorobanTopicIndexCursor = Prisma.SorobanTopicIndexCursorModel
+/**
  * Model DexSwapEvent
  * 
  */
 export type DexSwapEvent = Prisma.DexSwapEventModel
+/**
+ * Model SecurityAuditLog
+ * 
+ */
+export type SecurityAuditLog = Prisma.SecurityAuditLogModel
+/**
+ * Model NotificationDelivery
+ * 
+ */
+export type NotificationDelivery = Prisma.NotificationDeliveryModel
+/**
+ * Model NotificationDeliveryAttempt
+ * 
+ */
+export type NotificationDeliveryAttempt = Prisma.NotificationDeliveryAttemptModel
+/**
+ * Model DeduplicationLog
+ * 
+ */
+export type DeduplicationLog = Prisma.DeduplicationLogModel
+/**
+ * Model DeadLetter
+ * 
+ */
+export type DeadLetter = Prisma.DeadLetterModel
+/**
+ * Model WebhookSandboxReplay
+ * 
+ */
+export type WebhookSandboxReplay = Prisma.WebhookSandboxReplayModel
+/**
+ * Model DeadLetterAudit
+ * 
+ */
+export type DeadLetterAudit = Prisma.DeadLetterAuditModel
+/**
+ * Model MfaRecoveryCode
+ * 
+ */
+export type MfaRecoveryCode = Prisma.MfaRecoveryCodeModel
+/**
+ * Model RefreshSession
+ * 
+ */
+export type RefreshSession = Prisma.RefreshSessionModel
+/**
+ * Model RefreshTokenHistory
+ * 
+ */
+export type RefreshTokenHistory = Prisma.RefreshTokenHistoryModel
+/**
+ * Model ContractWasmAudit
+ * 
+ */
+export type ContractWasmAudit = Prisma.ContractWasmAuditModel
+/**
+ * Model ContractAbiRegistry
+ * 
+ */
+export type ContractAbiRegistry = Prisma.ContractAbiRegistryModel
+/**
+ * Model TimeSeriesRollup
+ * 
+ */
+export type TimeSeriesRollup = Prisma.TimeSeriesRollupModel
+/**
+ * Model SorobanRentObservation
+ * 
+ */
+export type SorobanRentObservation = Prisma.SorobanRentObservationModel
+/**
+ * Model Workspace
+ * 
+ */
+export type Workspace = Prisma.WorkspaceModel
+/**
+ * Model WorkspaceMember
+ * 
+ */
+export type WorkspaceMember = Prisma.WorkspaceMemberModel
+/**
+ * Model MemberExperience
+ * 
+ */
+export type MemberExperience = Prisma.MemberExperienceModel
+/**
+ * Model WorkspaceInvitation
+ * 
+ */
+export type WorkspaceInvitation = Prisma.WorkspaceInvitationModel
+/**
+ * Model WorkspaceAuditLog
+ * 
+ */
+export type WorkspaceAuditLog = Prisma.WorkspaceAuditLogModel
+/**
+ * Model PlatformAuditLog
+ * 
+ */
+export type PlatformAuditLog = Prisma.PlatformAuditLogModel
+/**
+ * Model BreakGlassGrant
+ * 
+ */
+export type BreakGlassGrant = Prisma.BreakGlassGrantModel
+/**
+ * Model ThreatIndicator
+ * 
+ */
+export type ThreatIndicator = Prisma.ThreatIndicatorModel
+/**
+ * Model ThreatIndicatorSource
+ * 
+ */
+export type ThreatIndicatorSource = Prisma.ThreatIndicatorSourceModel
+/**
+ * Model ThreatIntelMatch
+ * 
+ */
+export type ThreatIntelMatch = Prisma.ThreatIntelMatchModel

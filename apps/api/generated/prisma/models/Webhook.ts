@@ -20,15 +20,42 @@ export type WebhookModel = runtime.Types.Result.DefaultSelection<Prisma.$Webhook
 
 export type AggregateWebhook = {
   _count: WebhookCountAggregateOutputType | null
+  _avg: WebhookAvgAggregateOutputType | null
+  _sum: WebhookSumAggregateOutputType | null
   _min: WebhookMinAggregateOutputType | null
   _max: WebhookMaxAggregateOutputType | null
+}
+
+export type WebhookAvgAggregateOutputType = {
+  keyVersion: number | null
+  previousKeyVersion: number | null
+  mtlscKeyVersion: number | null
+}
+
+export type WebhookSumAggregateOutputType = {
+  keyVersion: number | null
+  previousKeyVersion: number | null
+  mtlscKeyVersion: number | null
 }
 
 export type WebhookMinAggregateOutputType = {
   id: string | null
   userId: string | null
   url: string | null
-  secret: string | null
+  secretCiphertext: string | null
+  secretIv: string | null
+  secretAuthTag: string | null
+  keyVersion: number | null
+  previousSecretCiphertext: string | null
+  previousSecretIv: string | null
+  previousSecretAuthTag: string | null
+  previousKeyVersion: number | null
+  previousSecretExpiresAt: Date | null
+  payloadTemplate: string | null
+  mtlscClientCertCiphertext: string | null
+  mtlscClientKeyCiphertext: string | null
+  mtlscCaBundleCiphertext: string | null
+  mtlscKeyVersion: number | null
   isActive: boolean | null
   createdAt: Date | null
 }
@@ -37,7 +64,20 @@ export type WebhookMaxAggregateOutputType = {
   id: string | null
   userId: string | null
   url: string | null
-  secret: string | null
+  secretCiphertext: string | null
+  secretIv: string | null
+  secretAuthTag: string | null
+  keyVersion: number | null
+  previousSecretCiphertext: string | null
+  previousSecretIv: string | null
+  previousSecretAuthTag: string | null
+  previousKeyVersion: number | null
+  previousSecretExpiresAt: Date | null
+  payloadTemplate: string | null
+  mtlscClientCertCiphertext: string | null
+  mtlscClientKeyCiphertext: string | null
+  mtlscCaBundleCiphertext: string | null
+  mtlscKeyVersion: number | null
   isActive: boolean | null
   createdAt: Date | null
 }
@@ -46,18 +86,56 @@ export type WebhookCountAggregateOutputType = {
   id: number
   userId: number
   url: number
-  secret: number
+  secretCiphertext: number
+  secretIv: number
+  secretAuthTag: number
+  keyVersion: number
+  previousSecretCiphertext: number
+  previousSecretIv: number
+  previousSecretAuthTag: number
+  previousKeyVersion: number
+  previousSecretExpiresAt: number
+  payloadTemplate: number
+  mtlscClientCertCiphertext: number
+  mtlscClientKeyCiphertext: number
+  mtlscCaBundleCiphertext: number
+  mtlscKeyVersion: number
   isActive: number
   createdAt: number
   _all: number
 }
 
 
+export type WebhookAvgAggregateInputType = {
+  keyVersion?: true
+  previousKeyVersion?: true
+  mtlscKeyVersion?: true
+}
+
+export type WebhookSumAggregateInputType = {
+  keyVersion?: true
+  previousKeyVersion?: true
+  mtlscKeyVersion?: true
+}
+
 export type WebhookMinAggregateInputType = {
   id?: true
   userId?: true
   url?: true
-  secret?: true
+  secretCiphertext?: true
+  secretIv?: true
+  secretAuthTag?: true
+  keyVersion?: true
+  previousSecretCiphertext?: true
+  previousSecretIv?: true
+  previousSecretAuthTag?: true
+  previousKeyVersion?: true
+  previousSecretExpiresAt?: true
+  payloadTemplate?: true
+  mtlscClientCertCiphertext?: true
+  mtlscClientKeyCiphertext?: true
+  mtlscCaBundleCiphertext?: true
+  mtlscKeyVersion?: true
   isActive?: true
   createdAt?: true
 }
@@ -66,7 +144,20 @@ export type WebhookMaxAggregateInputType = {
   id?: true
   userId?: true
   url?: true
-  secret?: true
+  secretCiphertext?: true
+  secretIv?: true
+  secretAuthTag?: true
+  keyVersion?: true
+  previousSecretCiphertext?: true
+  previousSecretIv?: true
+  previousSecretAuthTag?: true
+  previousKeyVersion?: true
+  previousSecretExpiresAt?: true
+  payloadTemplate?: true
+  mtlscClientCertCiphertext?: true
+  mtlscClientKeyCiphertext?: true
+  mtlscCaBundleCiphertext?: true
+  mtlscKeyVersion?: true
   isActive?: true
   createdAt?: true
 }
@@ -75,7 +166,20 @@ export type WebhookCountAggregateInputType = {
   id?: true
   userId?: true
   url?: true
-  secret?: true
+  secretCiphertext?: true
+  secretIv?: true
+  secretAuthTag?: true
+  keyVersion?: true
+  previousSecretCiphertext?: true
+  previousSecretIv?: true
+  previousSecretAuthTag?: true
+  previousKeyVersion?: true
+  previousSecretExpiresAt?: true
+  payloadTemplate?: true
+  mtlscClientCertCiphertext?: true
+  mtlscClientKeyCiphertext?: true
+  mtlscCaBundleCiphertext?: true
+  mtlscKeyVersion?: true
   isActive?: true
   createdAt?: true
   _all?: true
@@ -119,6 +223,18 @@ export type WebhookAggregateArgs<ExtArgs extends runtime.Types.Extensions.Intern
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: WebhookAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: WebhookSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: WebhookMinAggregateInputType
@@ -149,6 +265,8 @@ export type WebhookGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   _count?: WebhookCountAggregateInputType | true
+  _avg?: WebhookAvgAggregateInputType
+  _sum?: WebhookSumAggregateInputType
   _min?: WebhookMinAggregateInputType
   _max?: WebhookMaxAggregateInputType
 }
@@ -157,10 +275,25 @@ export type WebhookGroupByOutputType = {
   id: string
   userId: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion: number
+  previousSecretCiphertext: string | null
+  previousSecretIv: string | null
+  previousSecretAuthTag: string | null
+  previousKeyVersion: number | null
+  previousSecretExpiresAt: Date | null
+  payloadTemplate: string | null
+  mtlscClientCertCiphertext: string | null
+  mtlscClientKeyCiphertext: string | null
+  mtlscCaBundleCiphertext: string | null
+  mtlscKeyVersion: number
   isActive: boolean
   createdAt: Date
   _count: WebhookCountAggregateOutputType | null
+  _avg: WebhookAvgAggregateOutputType | null
+  _sum: WebhookSumAggregateOutputType | null
   _min: WebhookMinAggregateOutputType | null
   _max: WebhookMaxAggregateOutputType | null
 }
@@ -187,7 +320,20 @@ export type WebhookWhereInput = {
   id?: Prisma.StringFilter<"Webhook"> | string
   userId?: Prisma.StringFilter<"Webhook"> | string
   url?: Prisma.StringFilter<"Webhook"> | string
-  secret?: Prisma.StringFilter<"Webhook"> | string
+  secretCiphertext?: Prisma.StringFilter<"Webhook"> | string
+  secretIv?: Prisma.StringFilter<"Webhook"> | string
+  secretAuthTag?: Prisma.StringFilter<"Webhook"> | string
+  keyVersion?: Prisma.IntFilter<"Webhook"> | number
+  previousSecretCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousSecretIv?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousSecretAuthTag?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousKeyVersion?: Prisma.IntNullableFilter<"Webhook"> | number | null
+  previousSecretExpiresAt?: Prisma.DateTimeNullableFilter<"Webhook"> | Date | string | null
+  payloadTemplate?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscClientCertCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscClientKeyCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscCaBundleCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscKeyVersion?: Prisma.IntFilter<"Webhook"> | number
   isActive?: Prisma.BoolFilter<"Webhook"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Webhook"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -199,7 +345,20 @@ export type WebhookOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  secret?: Prisma.SortOrder
+  secretCiphertext?: Prisma.SortOrder
+  secretIv?: Prisma.SortOrder
+  secretAuthTag?: Prisma.SortOrder
+  keyVersion?: Prisma.SortOrder
+  previousSecretCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousSecretIv?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousSecretAuthTag?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousSecretExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  payloadTemplate?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscClientCertCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscClientKeyCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscCaBundleCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -214,7 +373,20 @@ export type WebhookWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.WebhookWhereInput | Prisma.WebhookWhereInput[]
   userId?: Prisma.StringFilter<"Webhook"> | string
   url?: Prisma.StringFilter<"Webhook"> | string
-  secret?: Prisma.StringFilter<"Webhook"> | string
+  secretCiphertext?: Prisma.StringFilter<"Webhook"> | string
+  secretIv?: Prisma.StringFilter<"Webhook"> | string
+  secretAuthTag?: Prisma.StringFilter<"Webhook"> | string
+  keyVersion?: Prisma.IntFilter<"Webhook"> | number
+  previousSecretCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousSecretIv?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousSecretAuthTag?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousKeyVersion?: Prisma.IntNullableFilter<"Webhook"> | number | null
+  previousSecretExpiresAt?: Prisma.DateTimeNullableFilter<"Webhook"> | Date | string | null
+  payloadTemplate?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscClientCertCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscClientKeyCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscCaBundleCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscKeyVersion?: Prisma.IntFilter<"Webhook"> | number
   isActive?: Prisma.BoolFilter<"Webhook"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Webhook"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -226,12 +398,27 @@ export type WebhookOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  secret?: Prisma.SortOrder
+  secretCiphertext?: Prisma.SortOrder
+  secretIv?: Prisma.SortOrder
+  secretAuthTag?: Prisma.SortOrder
+  keyVersion?: Prisma.SortOrder
+  previousSecretCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousSecretIv?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousSecretAuthTag?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  previousSecretExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  payloadTemplate?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscClientCertCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscClientKeyCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscCaBundleCiphertext?: Prisma.SortOrderInput | Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.WebhookCountOrderByAggregateInput
+  _avg?: Prisma.WebhookAvgOrderByAggregateInput
   _max?: Prisma.WebhookMaxOrderByAggregateInput
   _min?: Prisma.WebhookMinOrderByAggregateInput
+  _sum?: Prisma.WebhookSumOrderByAggregateInput
 }
 
 export type WebhookScalarWhereWithAggregatesInput = {
@@ -241,7 +428,20 @@ export type WebhookScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
   userId?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
   url?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
-  secret?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
+  secretCiphertext?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
+  secretIv?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
+  secretAuthTag?: Prisma.StringWithAggregatesFilter<"Webhook"> | string
+  keyVersion?: Prisma.IntWithAggregatesFilter<"Webhook"> | number
+  previousSecretCiphertext?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  previousSecretIv?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  previousSecretAuthTag?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  previousKeyVersion?: Prisma.IntNullableWithAggregatesFilter<"Webhook"> | number | null
+  previousSecretExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Webhook"> | Date | string | null
+  payloadTemplate?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  mtlscClientCertCiphertext?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  mtlscClientKeyCiphertext?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  mtlscCaBundleCiphertext?: Prisma.StringNullableWithAggregatesFilter<"Webhook"> | string | null
+  mtlscKeyVersion?: Prisma.IntWithAggregatesFilter<"Webhook"> | number
   isActive?: Prisma.BoolWithAggregatesFilter<"Webhook"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Webhook"> | Date | string
 }
@@ -249,7 +449,20 @@ export type WebhookScalarWhereWithAggregatesInput = {
 export type WebhookCreateInput = {
   id?: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutWebhooksInput
@@ -261,7 +474,20 @@ export type WebhookUncheckedCreateInput = {
   id?: string
   userId: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   logs?: Prisma.WebhookLogUncheckedCreateNestedManyWithoutWebhookInput
@@ -271,7 +497,20 @@ export type WebhookUncheckedCreateInput = {
 export type WebhookUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutWebhooksNestedInput
@@ -283,7 +522,20 @@ export type WebhookUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   logs?: Prisma.WebhookLogUncheckedUpdateManyWithoutWebhookNestedInput
@@ -294,7 +546,20 @@ export type WebhookCreateManyInput = {
   id?: string
   userId: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
 }
@@ -302,7 +567,20 @@ export type WebhookCreateManyInput = {
 export type WebhookUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -311,7 +589,20 @@ export type WebhookUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -330,16 +621,48 @@ export type WebhookCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  secret?: Prisma.SortOrder
+  secretCiphertext?: Prisma.SortOrder
+  secretIv?: Prisma.SortOrder
+  secretAuthTag?: Prisma.SortOrder
+  keyVersion?: Prisma.SortOrder
+  previousSecretCiphertext?: Prisma.SortOrder
+  previousSecretIv?: Prisma.SortOrder
+  previousSecretAuthTag?: Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrder
+  previousSecretExpiresAt?: Prisma.SortOrder
+  payloadTemplate?: Prisma.SortOrder
+  mtlscClientCertCiphertext?: Prisma.SortOrder
+  mtlscClientKeyCiphertext?: Prisma.SortOrder
+  mtlscCaBundleCiphertext?: Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type WebhookAvgOrderByAggregateInput = {
+  keyVersion?: Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
 }
 
 export type WebhookMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  secret?: Prisma.SortOrder
+  secretCiphertext?: Prisma.SortOrder
+  secretIv?: Prisma.SortOrder
+  secretAuthTag?: Prisma.SortOrder
+  keyVersion?: Prisma.SortOrder
+  previousSecretCiphertext?: Prisma.SortOrder
+  previousSecretIv?: Prisma.SortOrder
+  previousSecretAuthTag?: Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrder
+  previousSecretExpiresAt?: Prisma.SortOrder
+  payloadTemplate?: Prisma.SortOrder
+  mtlscClientCertCiphertext?: Prisma.SortOrder
+  mtlscClientKeyCiphertext?: Prisma.SortOrder
+  mtlscCaBundleCiphertext?: Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -348,9 +671,28 @@ export type WebhookMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   url?: Prisma.SortOrder
-  secret?: Prisma.SortOrder
+  secretCiphertext?: Prisma.SortOrder
+  secretIv?: Prisma.SortOrder
+  secretAuthTag?: Prisma.SortOrder
+  keyVersion?: Prisma.SortOrder
+  previousSecretCiphertext?: Prisma.SortOrder
+  previousSecretIv?: Prisma.SortOrder
+  previousSecretAuthTag?: Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrder
+  previousSecretExpiresAt?: Prisma.SortOrder
+  payloadTemplate?: Prisma.SortOrder
+  mtlscClientCertCiphertext?: Prisma.SortOrder
+  mtlscClientKeyCiphertext?: Prisma.SortOrder
+  mtlscCaBundleCiphertext?: Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type WebhookSumOrderByAggregateInput = {
+  keyVersion?: Prisma.SortOrder
+  previousKeyVersion?: Prisma.SortOrder
+  mtlscKeyVersion?: Prisma.SortOrder
 }
 
 export type WebhookScalarRelationFilter = {
@@ -431,7 +773,20 @@ export type WebhookUpdateOneRequiredWithoutCircuitBreakerNestedInput = {
 export type WebhookCreateWithoutUserInput = {
   id?: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   logs?: Prisma.WebhookLogCreateNestedManyWithoutWebhookInput
@@ -441,7 +796,20 @@ export type WebhookCreateWithoutUserInput = {
 export type WebhookUncheckedCreateWithoutUserInput = {
   id?: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   logs?: Prisma.WebhookLogUncheckedCreateNestedManyWithoutWebhookInput
@@ -481,7 +849,20 @@ export type WebhookScalarWhereInput = {
   id?: Prisma.StringFilter<"Webhook"> | string
   userId?: Prisma.StringFilter<"Webhook"> | string
   url?: Prisma.StringFilter<"Webhook"> | string
-  secret?: Prisma.StringFilter<"Webhook"> | string
+  secretCiphertext?: Prisma.StringFilter<"Webhook"> | string
+  secretIv?: Prisma.StringFilter<"Webhook"> | string
+  secretAuthTag?: Prisma.StringFilter<"Webhook"> | string
+  keyVersion?: Prisma.IntFilter<"Webhook"> | number
+  previousSecretCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousSecretIv?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousSecretAuthTag?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  previousKeyVersion?: Prisma.IntNullableFilter<"Webhook"> | number | null
+  previousSecretExpiresAt?: Prisma.DateTimeNullableFilter<"Webhook"> | Date | string | null
+  payloadTemplate?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscClientCertCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscClientKeyCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscCaBundleCiphertext?: Prisma.StringNullableFilter<"Webhook"> | string | null
+  mtlscKeyVersion?: Prisma.IntFilter<"Webhook"> | number
   isActive?: Prisma.BoolFilter<"Webhook"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Webhook"> | Date | string
 }
@@ -489,7 +870,20 @@ export type WebhookScalarWhereInput = {
 export type WebhookCreateWithoutLogsInput = {
   id?: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutWebhooksInput
@@ -500,7 +894,20 @@ export type WebhookUncheckedCreateWithoutLogsInput = {
   id?: string
   userId: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   circuitBreaker?: Prisma.WebhookCircuitBreakerUncheckedCreateNestedOneWithoutWebhookInput
@@ -525,7 +932,20 @@ export type WebhookUpdateToOneWithWhereWithoutLogsInput = {
 export type WebhookUpdateWithoutLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutWebhooksNestedInput
@@ -536,7 +956,20 @@ export type WebhookUncheckedUpdateWithoutLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   circuitBreaker?: Prisma.WebhookCircuitBreakerUncheckedUpdateOneWithoutWebhookNestedInput
@@ -545,7 +978,20 @@ export type WebhookUncheckedUpdateWithoutLogsInput = {
 export type WebhookCreateWithoutCircuitBreakerInput = {
   id?: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutWebhooksInput
@@ -556,7 +1002,20 @@ export type WebhookUncheckedCreateWithoutCircuitBreakerInput = {
   id?: string
   userId: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
   logs?: Prisma.WebhookLogUncheckedCreateNestedManyWithoutWebhookInput
@@ -581,7 +1040,20 @@ export type WebhookUpdateToOneWithWhereWithoutCircuitBreakerInput = {
 export type WebhookUpdateWithoutCircuitBreakerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutWebhooksNestedInput
@@ -592,7 +1064,20 @@ export type WebhookUncheckedUpdateWithoutCircuitBreakerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   logs?: Prisma.WebhookLogUncheckedUpdateManyWithoutWebhookNestedInput
@@ -601,7 +1086,20 @@ export type WebhookUncheckedUpdateWithoutCircuitBreakerInput = {
 export type WebhookCreateManyUserInput = {
   id?: string
   url: string
-  secret: string
+  secretCiphertext: string
+  secretIv: string
+  secretAuthTag: string
+  keyVersion?: number
+  previousSecretCiphertext?: string | null
+  previousSecretIv?: string | null
+  previousSecretAuthTag?: string | null
+  previousKeyVersion?: number | null
+  previousSecretExpiresAt?: Date | string | null
+  payloadTemplate?: string | null
+  mtlscClientCertCiphertext?: string | null
+  mtlscClientKeyCiphertext?: string | null
+  mtlscCaBundleCiphertext?: string | null
+  mtlscKeyVersion?: number
   isActive?: boolean
   createdAt?: Date | string
 }
@@ -609,7 +1107,20 @@ export type WebhookCreateManyUserInput = {
 export type WebhookUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   logs?: Prisma.WebhookLogUpdateManyWithoutWebhookNestedInput
@@ -619,7 +1130,20 @@ export type WebhookUpdateWithoutUserInput = {
 export type WebhookUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   logs?: Prisma.WebhookLogUncheckedUpdateManyWithoutWebhookNestedInput
@@ -629,7 +1153,20 @@ export type WebhookUncheckedUpdateWithoutUserInput = {
 export type WebhookUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   url?: Prisma.StringFieldUpdateOperationsInput | string
-  secret?: Prisma.StringFieldUpdateOperationsInput | string
+  secretCiphertext?: Prisma.StringFieldUpdateOperationsInput | string
+  secretIv?: Prisma.StringFieldUpdateOperationsInput | string
+  secretAuthTag?: Prisma.StringFieldUpdateOperationsInput | string
+  keyVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  previousSecretCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretIv?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSecretAuthTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousKeyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousSecretExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  payloadTemplate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientCertCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscClientKeyCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscCaBundleCiphertext?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mtlscKeyVersion?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -669,7 +1206,20 @@ export type WebhookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   userId?: boolean
   url?: boolean
-  secret?: boolean
+  secretCiphertext?: boolean
+  secretIv?: boolean
+  secretAuthTag?: boolean
+  keyVersion?: boolean
+  previousSecretCiphertext?: boolean
+  previousSecretIv?: boolean
+  previousSecretAuthTag?: boolean
+  previousKeyVersion?: boolean
+  previousSecretExpiresAt?: boolean
+  payloadTemplate?: boolean
+  mtlscClientCertCiphertext?: boolean
+  mtlscClientKeyCiphertext?: boolean
+  mtlscCaBundleCiphertext?: boolean
+  mtlscKeyVersion?: boolean
   isActive?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -682,7 +1232,20 @@ export type WebhookSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   userId?: boolean
   url?: boolean
-  secret?: boolean
+  secretCiphertext?: boolean
+  secretIv?: boolean
+  secretAuthTag?: boolean
+  keyVersion?: boolean
+  previousSecretCiphertext?: boolean
+  previousSecretIv?: boolean
+  previousSecretAuthTag?: boolean
+  previousKeyVersion?: boolean
+  previousSecretExpiresAt?: boolean
+  payloadTemplate?: boolean
+  mtlscClientCertCiphertext?: boolean
+  mtlscClientKeyCiphertext?: boolean
+  mtlscCaBundleCiphertext?: boolean
+  mtlscKeyVersion?: boolean
   isActive?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -692,7 +1255,20 @@ export type WebhookSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   userId?: boolean
   url?: boolean
-  secret?: boolean
+  secretCiphertext?: boolean
+  secretIv?: boolean
+  secretAuthTag?: boolean
+  keyVersion?: boolean
+  previousSecretCiphertext?: boolean
+  previousSecretIv?: boolean
+  previousSecretAuthTag?: boolean
+  previousKeyVersion?: boolean
+  previousSecretExpiresAt?: boolean
+  payloadTemplate?: boolean
+  mtlscClientCertCiphertext?: boolean
+  mtlscClientKeyCiphertext?: boolean
+  mtlscCaBundleCiphertext?: boolean
+  mtlscKeyVersion?: boolean
   isActive?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -702,12 +1278,25 @@ export type WebhookSelectScalar = {
   id?: boolean
   userId?: boolean
   url?: boolean
-  secret?: boolean
+  secretCiphertext?: boolean
+  secretIv?: boolean
+  secretAuthTag?: boolean
+  keyVersion?: boolean
+  previousSecretCiphertext?: boolean
+  previousSecretIv?: boolean
+  previousSecretAuthTag?: boolean
+  previousKeyVersion?: boolean
+  previousSecretExpiresAt?: boolean
+  payloadTemplate?: boolean
+  mtlscClientCertCiphertext?: boolean
+  mtlscClientKeyCiphertext?: boolean
+  mtlscCaBundleCiphertext?: boolean
+  mtlscKeyVersion?: boolean
   isActive?: boolean
   createdAt?: boolean
 }
 
-export type WebhookOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "url" | "secret" | "isActive" | "createdAt", ExtArgs["result"]["webhook"]>
+export type WebhookOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "url" | "secretCiphertext" | "secretIv" | "secretAuthTag" | "keyVersion" | "previousSecretCiphertext" | "previousSecretIv" | "previousSecretAuthTag" | "previousKeyVersion" | "previousSecretExpiresAt" | "payloadTemplate" | "mtlscClientCertCiphertext" | "mtlscClientKeyCiphertext" | "mtlscCaBundleCiphertext" | "mtlscKeyVersion" | "isActive" | "createdAt", ExtArgs["result"]["webhook"]>
 export type WebhookInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   logs?: boolean | Prisma.Webhook$logsArgs<ExtArgs>
@@ -732,7 +1321,20 @@ export type $WebhookPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: string
     userId: string
     url: string
-    secret: string
+    secretCiphertext: string
+    secretIv: string
+    secretAuthTag: string
+    keyVersion: number
+    previousSecretCiphertext: string | null
+    previousSecretIv: string | null
+    previousSecretAuthTag: string | null
+    previousKeyVersion: number | null
+    previousSecretExpiresAt: Date | null
+    payloadTemplate: string | null
+    mtlscClientCertCiphertext: string | null
+    mtlscClientKeyCiphertext: string | null
+    mtlscCaBundleCiphertext: string | null
+    mtlscKeyVersion: number
     isActive: boolean
     createdAt: Date
   }, ExtArgs["result"]["webhook"]>
@@ -1164,7 +1766,20 @@ export interface WebhookFieldRefs {
   readonly id: Prisma.FieldRef<"Webhook", 'String'>
   readonly userId: Prisma.FieldRef<"Webhook", 'String'>
   readonly url: Prisma.FieldRef<"Webhook", 'String'>
-  readonly secret: Prisma.FieldRef<"Webhook", 'String'>
+  readonly secretCiphertext: Prisma.FieldRef<"Webhook", 'String'>
+  readonly secretIv: Prisma.FieldRef<"Webhook", 'String'>
+  readonly secretAuthTag: Prisma.FieldRef<"Webhook", 'String'>
+  readonly keyVersion: Prisma.FieldRef<"Webhook", 'Int'>
+  readonly previousSecretCiphertext: Prisma.FieldRef<"Webhook", 'String'>
+  readonly previousSecretIv: Prisma.FieldRef<"Webhook", 'String'>
+  readonly previousSecretAuthTag: Prisma.FieldRef<"Webhook", 'String'>
+  readonly previousKeyVersion: Prisma.FieldRef<"Webhook", 'Int'>
+  readonly previousSecretExpiresAt: Prisma.FieldRef<"Webhook", 'DateTime'>
+  readonly payloadTemplate: Prisma.FieldRef<"Webhook", 'String'>
+  readonly mtlscClientCertCiphertext: Prisma.FieldRef<"Webhook", 'String'>
+  readonly mtlscClientKeyCiphertext: Prisma.FieldRef<"Webhook", 'String'>
+  readonly mtlscCaBundleCiphertext: Prisma.FieldRef<"Webhook", 'String'>
+  readonly mtlscKeyVersion: Prisma.FieldRef<"Webhook", 'Int'>
   readonly isActive: Prisma.FieldRef<"Webhook", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Webhook", 'DateTime'>
 }

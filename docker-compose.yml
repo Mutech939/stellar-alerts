@@ -13,9 +13,10 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres -d stellar_alerts" ]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
 
   redis:
     image: redis:7-alpine
@@ -25,9 +26,68 @@ services:
       - "6379:6379"
     healthcheck:
       test: [ "CMD-SHELL", "redis-cli ping | grep PONG" ]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+
+  # Chaos-engineering fault injection proxy (#145). The API test suite spins
+  # up its own local fixture server on an ephemeral port and talks to it
+  # *through* toxiproxy so tests can inject deterministic latency/timeouts/
+  # disconnects — see apps/api/src/__tests__/chaos.test.ts. Not used at
+  # runtime by the app itself, only by the chaos test suite (gated on
+  # TOXIPROXY_URL).
+  #
+  # Uses host networking so toxiproxy can reach whatever ephemeral port the
+  # test process's fixture server bound to on localhost, without needing to
+  # pre-declare/pass that port into the container. This is Linux-only
+  # (matches the ubuntu-latest CI runner this is primarily meant for); on
+  # macOS/Windows Docker Desktop, run toxiproxy directly on the host instead
+  # (`docker run --network host ghcr.io/shopify/toxiproxy:latest` won't work
+  # there either — use `-p 8474:8474 -p 8666:8666` and point
+  # TOXIPROXY_UPSTREAM_HOST at host.docker.internal).
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:latest
+    container_name: stellar_alerts_toxiproxy
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8474:8474"
+      - "8666:8666"
+      # Redis fault-injection proxy (#945) — proxies the redis service above.
+      - "8667:8667"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Distributed tracing backend. Consumes the OTLP/HTTP traces emitted by the
+  # API and the webhook dispatcher (see apps/api/src/lib/telemetry.ts and
+  # docs/WEBHOOK_DISPATCH_TELEMETRY.md). UI: http://localhost:16686
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    container_name: stellar_alerts_jaeger
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "4318:4318"   # OTLP/HTTP receiver (traces)
+
+  # Metrics store. Scrapes the API's /metrics and the dispatcher's dedicated
+  # scrape port; config in docker/prometheus.yml. UI: http://localhost:9090
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: stellar_alerts_prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   postgres_data:
