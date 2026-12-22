@@ -74,6 +74,7 @@ import { contractMetaRoutes } from "./modules/soroban/contract-meta.routes";
 import { milestoneTrackerRoutes } from "./modules/freelancer/milestone-tracker.routes";
 import { sep8MonitorRoutes } from "./modules/stellar/sep8-monitor.routes";
 import { workspaceRoutes } from "./modules/workspaces/workspace.routes";
+import { diagnosticsRoutes } from "./modules/metrics/diagnostics.routes";
 import { settlementRoutes } from "./modules/merchant/settlement.routes";
 import { AdaptiveLoadShedder, loadShedderMiddleware } from "./middleware/load-shedder.middleware";
 
@@ -285,6 +286,7 @@ export const buildApp = async () => {
 
   app.register(authRoutes);
   app.register(workspaceRoutes);
+  app.register(diagnosticsRoutes);
   app.register(settlementRoutes);
   app.register(walletsRoutes);
   app.register(paymentsRoutes);
