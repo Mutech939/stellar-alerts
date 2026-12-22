@@ -10,6 +10,8 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { walletsRoutes } from './modules/wallets/wallets.routes';
 import { paymentsRoutes } from './modules/payments/payments.routes';
 import { webhooksRoutes } from './modules/webhooks/webhooks.routes';
+import { walletSecurityTimelineRoutes } from './modules/stellar/wallet-security-timeline.routes';
+import { unifiedSearchRoutes } from './modules/search/unified-search.routes';
 import { openApiOptions } from './openapi.config';
 
 export { openApiComponentSchemas, openApiOptions } from './openapi.config';
@@ -48,6 +50,8 @@ export const buildApp = async () => {
   app.register(walletsRoutes);
   app.register(paymentsRoutes);
   app.register(webhooksRoutes);
+  app.register(walletSecurityTimelineRoutes);
+  app.register(unifiedSearchRoutes);
 
   return app;
 };

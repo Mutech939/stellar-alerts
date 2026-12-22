@@ -18,6 +18,8 @@ model User {
   multisigSignerWatches MultisigSignerWatcher[]
   anchorWatches         AnchorTransactionWatch[]
   dexSwapWatches        DexSwapWatch[]
+  // #1217
+  walletSecurityEvents  WalletSecurityEvent[]
 }
 
 model Wallet {
@@ -29,6 +31,8 @@ model Wallet {
   createdAt  DateTime         @default(now())
   payments   Payment[]
   cursor     IngestionCursor?
+  // #1217
+  securityEvents WalletSecurityEvent[]
 }
 
 model IngestionCursor {
@@ -254,4 +258,40 @@ model DexSwapEvent {
   @@unique([poolContractId, ledgerSeq, tokenInAddress, tokenOutAddress, amountIn, amountOut])
   @@index([poolContractId])
   @@index([ledgerSeq])
+}
+
+// ── #1217 Wallet Security Timeline ───────────────────────────────────────
+
+/// Supported event type keys:
+///   SIGNER_ADDED | SIGNER_REMOVED | SIGNER_WEIGHT_CHANGED
+///   ACCOUNT_MERGE | ACCOUNT_MERGE_SOURCE
+///   TRUSTLINE_AUTHORIZED | TRUSTLINE_DEAUTHORIZED | TRUSTLINE_CLAWBACK
+///   SPONSORSHIP_ESTABLISHED | SPONSORSHIP_REMOVED
+///   MANAGE_DATA_SET | MANAGE_DATA_REMOVED
+///   HOME_DOMAIN_CHANGED | THRESHOLDS_CHANGED | FLAGS_CHANGED
+model WalletSecurityEvent {
+  id              String   @id @default(cuid())
+  walletId        String
+  wallet          Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType       String
+  sourceType      String   // raw Horizon operation type
+  txHash          String
+  ledgerSeq       Int
+  operationIndex  Int      @default(0)
+  affectedAccount String?
+  detail          Json     // source-specific payload
+  severity        String   @default("info") // info | warning | critical
+  recordedAt      DateTime
+  createdAt       DateTime @default(now())
+
+  @@unique([txHash, ledgerSeq, operationIndex, eventType])
+  @@index([walletId])
+  @@index([userId])
+  @@index([eventType])
+  @@index([ledgerSeq])
+  @@index([recordedAt])
+  @@index([severity])
+  @@index([txHash])
 }
